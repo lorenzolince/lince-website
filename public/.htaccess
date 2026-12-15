@@ -7,9 +7,9 @@ AddDefaultCharset UTF-8
 # ---------------------------------------------------------------------------
 RewriteEngine On
 
-# HTTPS obligatorio: descomentar cuando el certificado SSL esté activo en HostGator
-# RewriteCond %{HTTPS} off
-# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+# HTTPS obligatorio (certificado SSL activo en HostGator)
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
 # /servicios se unió con /generate-service (redirección permanente para enlaces antiguos)
 RewriteRule ^servicios/?$ /generate-service/ [R=301,L]

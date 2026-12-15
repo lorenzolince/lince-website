@@ -99,6 +99,19 @@ export const capitulos = [
         ],
       },
       {
+        titulo: "¿Olvidaste tu contraseña?",
+        bloques: [
+          { p: "Si te registraste con correo y contraseña, en la ventana de inicio de sesión pulsa **¿Olvidaste tu contraseña?**:" },
+          { img: "/images/guia/recuperar-contrasena.webp", alt: "Ventana de inicio de sesión con el enlace ¿Olvidaste tu contraseña?" },
+          { pasos: [
+            { titulo: "Pide el código", texto: "Escribe tu correo y pulsa **Enviar código**. Si el correo tiene una cuenta, te llega un código válido por **10 minutos**; revisa también la carpeta de spam." },
+            { titulo: "Crea la contraseña nueva", texto: "Escribe el código, la contraseña nueva (de **10 a 64 caracteres**) y su confirmación. Tienes 3 intentos para escribir bien el código." },
+            { titulo: "Vuelve a entrar", texto: "Al cambiarla se cierran las sesiones abiertas de tu cuenta y te avisamos por correo. Entra con tu contraseña nueva." },
+          ] },
+          { nota: "Si tu cuenta entra con **Google** o **GitHub**, no tiene una contraseña propia: te llega un correo que te recuerda usar ese botón. Por seguridad, la pantalla muestra siempre el mismo mensaje, tenga o no cuenta el correo.", tipo: "info" },
+        ],
+      },
+      {
         titulo: "Acepta los términos de servicio",
         bloques: [
           { p: "La primera vez que entras verás los **Términos de Servicio y Licencia**. Resumen de lo más importante:" },
@@ -182,7 +195,12 @@ export const capitulos = [
           { img: "/images/guia/agregar-query.webp", alt: "Agregar un método desde una consulta SQL, con plantillas y el formato de la consulta" },
           { p: "Las queries agregadas quedan en una lista dentro de la ventana: pasa el cursor sobre una para ver su SQL, o quítala con la papelera. Pasan a la tabla junto con los procedimientos al pulsar **Agregar**." },
           { img: "/images/guia/query-agregada.webp", alt: "Lista de queries agregadas con su tipo" },
-          { img: "/images/guia/metodos-a-generar.webp", alt: "Tabla Métodos a generar con los procedimientos elegidos" },
+          { p: "Cada método **se valida al agregarlo**: la plataforma lee su metadata una sola vez, arma su **esquema** y te avisa en ese momento si algo no está bien. Al generar se usa ese esquema guardado, así que la generación no depende de que la base siga disponible." },
+          { img: "/images/guia/metodos-con-esquema.webp", alt: "Tabla Métodos a generar con el botón de esquema en cada fila" },
+          { p: "El ícono de la columna **Esquema** abre el esquema del método: ves de dónde salió (datasource o archivo) y cuándo se leyó. Puedes editarlo y guardarlo, o pulsar **Volver a leer** para tomar de nuevo la metadata de la base si cambiaste el procedimiento." },
+          { img: "/images/guia/editar-esquema.webp", alt: "Ventana del esquema de un método con los botones Volver a leer, Cerrar y Guardar" },
+          { nota: "Al guardar se valida la **estructura** del esquema. Los cambios al contenido son tu responsabilidad: si no coinciden con el procedimiento real, la API no podrá llamarlo.", tipo: "aviso" },
+          { p: "Si sales del módulo o recargas la página con métodos en la lista, la plataforma te pide confirmación, porque la lista no se conserva." },
         ],
       },
       {
@@ -240,6 +258,20 @@ export const capitulos = [
             { titulo: "Guarda", texto: "El datasource queda disponible en todos los módulos de generación." },
           ] },
           { nota: "Puedes registrar varios datasources (desarrollo, pruebas, distintos motores) y elegir cuál usar en cada generación.", tipo: "info" },
+        ],
+      },
+      {
+        titulo: "Bases en una red privada: túnel SSH",
+        bloques: [
+          { p: "Si tu base no tiene una IP pública pero tienes un servidor SSH (bastión) accesible desde internet, usa la pestaña **Túnel SSH (opcional)** del datasource. Generate Service entra a tu bastión y desde ahí se conecta a la base, igual que lo hace pgAdmin o DBeaver." },
+          { img: "/images/guia/datasource-ssh.webp", alt: "Pestaña Túnel SSH del formulario de un datasource" },
+          { lista: [
+            "**Servidor SSH y puerto:** IP pública o dominio del bastión (puerto 22 por defecto).",
+            "**Usuario y autenticación:** con contraseña o con una **llave privada `.pem`** (con su frase, si la tiene).",
+            "En **Base de datos** escribes el host **tal como lo ve el bastión** (por ejemplo, su IP privada).",
+            "Con el servidor SSH en blanco, la conexión es directa.",
+          ] },
+          { nota: "El túnel lo usa solo la plataforma para leer la metadata y generar. La API generada se conecta directo a la base con la URL de su `.env`, dentro de tu red. Las claves SSH nunca vuelven a mostrarse en la pantalla.", tipo: "info" },
         ],
       },
       {
@@ -580,6 +612,78 @@ export const capitulos = [
     ],
   },
   {
+    slug: "otra-api-como-origen",
+    grupo: "conceptos",
+    titulo: "Otra API como origen o destino: llamada y autenticación",
+    resumen: "Cómo llama tu API a otro servicio REST o GraphQL y cómo se autentica, incluido el login automático.",
+    secciones: [
+      {
+        titulo: "Cómo se llama a una API REST",
+        bloques: [
+          { p: "Cuando un método lee de otra API REST, en la ventana **Origen de datos del método** (o en el paso **Llamada al origen** de Multi Tech) defines cómo se hace la llamada:" },
+          { tabla: { cab: ["Campo", "Opciones", "Qué hace"], filas: [
+            ["**Método HTTP**", "GET, POST, PUT, PATCH, DELETE", "El verbo de la llamada."],
+            ["**Cómo se envían los datos**", "En el cuerpo (JSON), en la URL (query) o formulario", "Con JSON, el request completo va en el cuerpo; con query o formulario, cada campo del request va como parámetro."],
+            ["**Path parameters**", "Encendido o apagado", "Para rutas como `/clientes/{clienteId}`: los valores se toman del request."],
+            ["**Endpoint**", "URL completa", "Va a la variable `API_[MÉTODO]_URL` del `.env`, así cambia por ambiente sin recompilar."],
+            ["**Encabezados**", "Nombre y valor", "Se envían en cada llamada; cada uno queda en una variable `HEADER_[NOMBRE]`."],
+          ] } },
+          { p: "Con **Path parameters** encendido, la URL se divide en dos: el **Servidor** (lo que cambia por ambiente, por ejemplo `https://api.empresa.com/v1`) va a `API_[MÉTODO]_URL`, y la **Ruta** queda fija en la API. Los botones de la ruta insertan los campos del request como `{campo}`:" },
+          { img: "/images/guia/origen-rest-path.webp", alt: "Origen REST con Path parameters: servidor, ruta y botones de campos" },
+          { lista: [
+            "Solo se pueden usar en la ruta los **campos simples de primer nivel** del request.",
+            "Los valores se codifican para la URL automáticamente.",
+            "Con query o formulario, los campos que van en la ruta **no se repiten** como parámetros. Con JSON, el cuerpo lleva el request completo.",
+          ] },
+          { p: "Los tiempos de espera de todas las llamadas HTTP se ajustan con `HTTP_CONNECT_TIMEOUT` (10 s por defecto) y `HTTP_READ_TIMEOUT` (60 s), en milisegundos." },
+        ],
+      },
+      {
+        titulo: "Autenticación: tres opciones",
+        bloques: [
+          { tabla: { cab: ["Opción", "Cómo funciona", "Cuándo usarla"], filas: [
+            ["**Sin autenticación**", "La llamada va sin el encabezado `Authorization`.", "APIs abiertas o protegidas por la red."],
+            ["**Con autenticación**", "Envía un valor fijo en `Authorization`, tomado del `.env` (por ejemplo `API_[MÉTODO]_AUTH`).", "API keys o tokens que no vencen."],
+            ["**Token dinámico (login automático)**", "La API hace login sola, guarda el token y lo envía en cada llamada.", "APIs con login y tokens que vencen: OAuth2, Keycloak, JWT."],
+          ] } },
+          { nota: "Los valores de autenticación de los **envíos** (`REST_[MÉTODO]_AUTH_ACCES` y equivalentes) llegan **vacíos** en el `.env`: complétalos con tus credenciales.", tipo: "info" },
+        ],
+      },
+      {
+        titulo: "Token dinámico (login automático)",
+        bloques: [
+          { p: "Disponible en los **orígenes** y los **envíos** REST y GraphQL. En la pantalla solo eliges la opción; el login se configura en el `.env`:" },
+          { img: "/images/guia/token-dinamico.webp", alt: "Autenticación Token dinámico con la casilla Compartir el login con los demás métodos" },
+          { lista: [
+            "La API hace **login antes de la primera llamada** y guarda el token en memoria.",
+            "Lo **renueva antes de que venza**: toma la duración de `expires_in`, del `exp` del token JWT o de la variable `…_AUTH_TTL`.",
+            "Si el servicio rechaza el token (**HTTP 401**, o en GraphQL un error `UNAUTHENTICATED`), hace login de nuevo y **reintenta una vez**.",
+            "Con muchas llamadas a la vez, hace **un solo login**.",
+            "El token **nunca se escribe en los logs**.",
+          ] },
+          { p: "**Compartir el login.** La casilla **Compartir el login con los demás métodos** viene marcada: todos los métodos marcados usan **un solo login** con las variables `API_AUTH_*`, que se configuran una vez. Desmárcala en el método que necesite otro login: el origen usa `API_[MÉTODO]_AUTH_*` y el envío `SEND_[MÉTODO]_AUTH_*`. El ícono ⓘ muestra las variables de cada caso:" },
+          { img: "/images/guia/token-dinamico-variables.webp", alt: "Ayuda de la casilla con la lista de variables del login" },
+          { tabla: { cab: ["Variable (login compartido)", "Para qué", "Por defecto"], filas: [
+            ["`API_AUTH_URL`", "URL del login", "obligatoria"],
+            ["`API_AUTH_BODY`", "Cuerpo completo del login, en texto o `base64:…`", "obligatoria"],
+            ["`API_AUTH_HEADERS`", "Encabezados del login, pares `clave:valor` separados por `|`", "`Content-Type:application/json`"],
+            ["`API_AUTH_METHOD`", "Método del login", "`POST`"],
+            ["`API_AUTH_TOKEN_FIELD`", "Campo de la respuesta con el token (admite rutas como `data.login.token`)", "`access_token`"],
+            ["`API_AUTH_TOKEN_PREFIX`", "Prefijo del token; si ya viene en la respuesta no se duplica; vacío = tal cual", "`Bearer`"],
+            ["`API_AUTH_HEADER`", "Encabezado donde se envía el token", "`Authorization`"],
+            ["`API_AUTH_TTL`", "Duración en segundos si la respuesta no la trae", "`300`"],
+          ] } },
+          { p: "Login con usuario y contraseña en JSON:" },
+          { codigo: 'API_AUTH_URL=https://api.empresa.com/auth/login\nAPI_AUTH_BODY={"usuario":"integracion","clave":"…"}' },
+          { p: "OAuth2 *client credentials* (por ejemplo **Keycloak**) para un método con login propio:" },
+          { codigo: "API_FACTURAS_AUTH_URL=https://keycloak.empresa.com/realms/<realm>/protocol/openid-connect/token\nAPI_FACTURAS_AUTH_HEADERS=Content-Type:application/x-www-form-urlencoded\nAPI_FACTURAS_AUTH_BODY=grant_type=client_credentials&client_id=<cliente>&client_secret=<secreto>" },
+          { nota: "Los **envíos** son asíncronos: si el login o el envío fallan, quien llamó a tu API no se entera; el error queda en el log y se aplican los reintentos configurados.", tipo: "info" },
+          { p: "El proyecto de prueba [generate-service-test](https://github.com/lorenzolince/generate-service-test) trae en `token-dinamico/` contratos y un servidor de prueba para practicar el token dinámico en tu máquina." },
+        ],
+      },
+    ],
+  },
+  {
     slug: "modos-de-generacion",
     grupo: "conceptos",
     titulo: "Modos de generación",
@@ -589,12 +693,12 @@ export const capitulos = [
         bloques: [
           { p: "El modo de generación define **cómo recibes** el proyecto. Los endpoints son los mismos en todos los modos." },
           { tabla: { cab: ["Modo", "Qué hace", "Requisitos"], filas: [
-            ["**Src**", "Descarga el proyecto Maven completo para extenderlo con tu lógica.", "—"],
+            ["**Src**", "Descarga el proyecto Maven completo para extenderlo con tu lógica.", "Créditos comprados"],
             ["**Build**", "Descarga el JAR con Dockerfile, docker-compose, `.env` y scripts `RunJar` / `RunDocker`.", "—"],
             ["**Test**", "Envía el proyecto a tu cliente local, que lo compila y lo levanta para probarlo.", "Cliente local con webhook"],
             ["**Schema**", "Descarga solo los esquemas: JSON (REST), XSD (SOAP), PROTO (gRPC) o SDL (GraphQL).", "—"],
             ["**devops**", "Envía el proyecto a tu pipeline para desplegarlo.", "Integración CI/CD"],
-            ["**devops_src**", "Envía el código fuente a tu pipeline.", "Integración CI/CD"],
+            ["**devops_src**", "Envía el código fuente a tu pipeline.", "Integración CI/CD y créditos comprados"],
             ["**devops_test**", "Despliegue temporal para pruebas a través de tu pipeline.", "Integración CI/CD"],
           ] } },
         ],
@@ -636,7 +740,8 @@ export const capitulos = [
         bloques: [
           { lista: [
             "Cada **endpoint** consume los créditos de su tecnología. Una API con varios endpoints suma los créditos de cada uno.",
-            "Al pedir el **código fuente (Src)** se suman los créditos de Src **una sola vez por API**, para todos sus endpoints.",
+            "Al pedir el **código fuente (Src)** se suman los créditos de Src **por cada endpoint**, además de los de su tecnología.",
+            "El **código fuente** necesita créditos comprados: el período de prueba incluye las demás entregas, pero no el código fuente.",
             "Las **pruebas (Test)** tienen un costo fijo que incluye varias ejecuciones de prueba según tu plan; se descuentan a medida que las usas.",
             "Los **esquemas** y las ejecuciones de **CI/CD** también tienen su propio costo, indicado en la tabla.",
             "Los créditos **se mantienen en tu cuenta** hasta que los uses.",
@@ -797,8 +902,10 @@ export const capitulos = [
             ["Rutas de archivos que escucha", "`FILE_REMOTE_PATH_METHOD_[MÉTODO]`, `SFTP_REMOTE_PATH_METHOD_[MÉTODO]`, `SMB_REMOTE_PATH_METHOD_[MÉTODO]`"],
             ["Programación de tareas", "`CRON_[MÉTODO]_EXPRESSION`, `JOB_[MÉTODO]_LOCK_AT_MOST_FOR`"],
             ["Servicio externo que consume", "`API_[MÉTODO]_URL`, `GRAPHQL_[MÉTODO]_URL`, `SOAP_[MÉTODO]_URL`, `GRPC_[MÉTODO]_TARGET` y su `_AUTH`"],
+            ["Login automático (token dinámico)", "Compartido: `API_AUTH_*` (una sola vez). Propio: `API_[MÉTODO]_AUTH_*` en el origen y `SEND_[MÉTODO]_AUTH_*` en el envío. Ver [token dinámico](/generate-service/guia/otra-api-como-origen/)."],
             ["A dónde envía el resultado", "`[MÉTODO]_SEND_REST`, `[MÉTODO]_SEND_QUEUE`, `[MÉTODO]_SEND_SOAP`, `[MÉTODO]_SEND_GRAPHQL`"],
             ["Envío de archivos", "`SFTP_[MÉTODO]_SENDER_HOST`, `SMB_[MÉTODO]_SENDER_HOST` (y puerto, usuario, contraseña)"],
+            ["Nombres de los campos al enviar", "`[MÉTODO]_SEND_NAMING` (`camel`, `pascal` o `snake`)"],
             ["Caché de la respuesta", "`CACHE_[MÉTODO]_ENABLED`"],
             ["Cabeceras HTTP", "`HEADER_[PARÁMETRO]`"],
           ] } },
@@ -943,6 +1050,19 @@ export const capitulos = [
           { p: "Para conocer el formato exacto, genera un esquema con el modo **Schema** desde cualquier endpoint y úsalo como referencia." },
         ],
       },
+      {
+        titulo: "Nombres de los campos al enviar y al recibir",
+        bloques: [
+          { p: "Cada sistema nombra sus campos a su manera: `amount_total`, `amountTotal` o `AmountTotal`. Para integrarlos sin programar:" },
+          { lista: [
+            "**Al recibir**, la API lee los tres estilos como el mismo campo: `amount_total` = `amountTotal` = `AmountTotal`.",
+            "**Al enviar** por REST, RabbitMQ, ActiveMQ, Kafka, JMS o WebSocket, la variable `[MÉTODO]_SEND_NAMING` elige el estilo: `camel`, `pascal` o `snake`. Vacía, se usan los nombres del contrato. Puedes fijarla en **Environment** antes de generar.",
+            "**SOAP y gRPC** usan los nombres de su contrato (XSD o `.proto`).",
+            "Con origen **base de datos**, los nombres salen del procedimiento en camelCase (`AMOUNT_TOTAL` → `amountTotal`).",
+          ] },
+          { p: "Si necesitas un nombre puntual distinto y tienes el código fuente, agrega `@JsonProperty(\"nombre_externo\")` al campo del DTO. Ese ajuste se pierde si vuelves a generar." },
+        ],
+      },
     ],
   },
   {
@@ -966,9 +1086,9 @@ export const capitulos = [
           { pasos: [
             { titulo: "Método", texto: "**Nombre del método**, **tipo de tecnología** (REST, colas, archivos, SFTP, Job, Quartz…) y **tipo de fuente**: base de datos u otra API. Aquí también eliges si el método **se integra** con otro: al elegir **Sí** aparece el paso **Envío**.", img: "/images/guia/multitech-1.webp" },
             { titulo: "Envío (si lo activaste)", texto: "A dónde envía el método su resultado (otro servicio, una cola, un archivo, un correo o un Service Activator), el formato y si envía el **Request** o el **Response**. La ventana explica qué se envía en cada caso.", img: "/images/guia/multitech-2.webp" },
-            { titulo: "Origen", texto: "Si la fuente es una base de datos, eliges el motor y si usas un **datasource configurado** o **subes un archivo de esquema**. Si es otra API, indicas su endpoint, cómo se envían los datos, la autenticación y los encabezados. Con **Request** en el envío, este paso se salta (ver más abajo).", img: "/images/guia/multitech-3.webp" },
+            { titulo: "Origen", texto: "**Base de datos:** eliges el motor y si usas un **datasource configurado** o **subes un archivo de esquema**, y después el procedimiento, la función o la query. **Otra API:** primero subes su **contrato** (paso **Contrato del origen**) y luego defines la **llamada**: endpoint, método HTTP, cómo se envían los datos, path parameters, autenticación y encabezados (ver [Otra API como origen o destino](/generate-service/guia/otra-api-como-origen/)). Con **Request** en el envío, la llamada al origen se salta (ver más abajo).", img: "/images/guia/multitech-3.webp" },
             { titulo: "Detalle del origen", texto: "El procedimiento, la función o la query del datasource, o el archivo de esquema que subes.", img: "/images/guia/multitech-4.webp" },
-            { titulo: "Resumen", texto: "Revisas el método y lo **registras** en la lista. Repite los pasos para cada método y genera el proyecto completo.", img: "/images/guia/multitech-5.webp" },
+            { titulo: "Resumen", texto: "Revisas el método y lo **registras** en la lista: solo aparece lo que aplica a ese método, incluida la autenticación del origen y del envío. Repite los pasos para cada método y genera el proyecto completo. Cada campo del asistente tiene un ícono ⓘ que explica su uso y la variable del `.env` que le corresponde.", img: "/images/guia/multitech-token-dinamico.webp" },
           ] },
         ],
       },
@@ -991,7 +1111,8 @@ export const capitulos = [
             "Con **Request**, el esquema del request debe tener **la misma forma que los datos que llegan**: por ejemplo, las columnas del CSV. Como no se consulta ninguna fuente, el asistente **salta el paso de la fuente**.",
             "Con **Request**, el método no devuelve respuesta: su trabajo es entregar los datos al destino.",
             "Los **Job** y **Quartz** siempre trabajan con **Response**: se disparan solos y consultan su fuente.",
-            "Cuando el destino es un **Service Activator** (orquestación interna), también se usa **Response**.",
+            "Cuando el destino es un **Service Activator** en secuencia (PIPELINE), el método de entrada puede usar **Request**: pasa lo que recibe al primer paso de la cadena, sin consultar su propia fuente, y responde con el resultado del **último** paso.",
+            "Los **Service Activator** y las cadenas en paralelo (AGGREGATED) trabajan con **Response**.",
           ] },
         ],
       },
@@ -1012,6 +1133,7 @@ export const capitulos = [
             "En un mismo proyecto puede haber **varios grupos** de orquestación.",
             "Los Service Activator **consumen créditos** como cualquier otro método.",
           ] },
+          { nota: "**Una sola transacción:** si una cadena en secuencia (PIPELINE) tiene **varios pasos de base de datos del mismo motor**, todos corren en **una sola transacción**: si un paso falla, se deshacen los cambios de los anteriores. Con motores distintos, cada paso confirma por su cuenta.", tipo: "ok" },
         ],
       },
       {
@@ -1108,6 +1230,9 @@ export const capitulos = [
             ["¿Necesito exponer mi base de datos?", "No. Con el cliente local generas el esquema dentro de tu red y solo ese archivo viaja a la plataforma."],
             ["¿Puedo modificar el código generado?", "Sí. El código fuente es tuyo para extenderlo con tu propia lógica."],
             ["¿Qué motores soporta?", "Oracle, SQL Server, PostgreSQL, MySQL y MariaDB."],
+            ["Mi base está en una red privada, ¿puedo usarla?", "Sí: con un [túnel SSH](/generate-service/guia/datasources/) en el datasource, o con el cliente local, que genera el esquema dentro de tu red."],
+            ["Olvidé mi contraseña", "Pulsa **¿Olvidaste tu contraseña?** en el inicio de sesión y te enviamos un código. [Ver detalles](/generate-service/guia/crear-cuenta/)."],
+            ["La API que consumo pide login y su token vence", "Usa el **token dinámico**: tu API hace login sola y renueva el token. [Ver detalles](/generate-service/guia/otra-api-como-origen/)."],
             ["¿Dónde corren mis APIs?", "En tu infraestructura: Docker, Kubernetes o tu servidor de aplicaciones (Tomcat, WildFly, WebLogic)."],
             ["¿Se pierden mis créditos?", "Se mantienen en tu cuenta hasta que los uses o des de baja tu cuenta."],
             ["¿Cómo doy de baja mi cuenta?", "Escríbenos a lorenzolince@lincetechnology.net desde tu correo de acceso. Los créditos disponibles se eliminan con la cuenta. [Ver detalles](/generate-service/guia/seguridad/)."],
