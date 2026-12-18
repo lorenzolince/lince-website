@@ -906,6 +906,55 @@ export const capitulos = [
     ],
   },
   {
+    slug: "reglas-tipos",
+    grupo: "reglas",
+    titulo: "Tipos de datos y valores nulos",
+    resumen: "Los mismos tipos en la base, el código y todos los contratos: decimales exactos, enteros y fechas.",
+    secciones: [
+      {
+        bloques: [
+          { p: "Generate Service usa **un solo criterio de tipos** para la base de datos, el código Java y los contratos que exporta (JSON, XSD, `.proto` y GraphQL). Así, un micro que consume el contrato de otro arma exactamente los mismos tipos, sin perder precisión en el camino." },
+          { tabla: { cab: ["En la base de datos", "Java", "JSON", "XSD (SOAP)", "Protobuf (gRPC)", "GraphQL"], filas: [
+            ["`NUMBER`, `NUMERIC`, `DECIMAL`, `MONEY`, `FLOAT`, `REAL`, `DOUBLE`, `BINARY_FLOAT`, `BINARY_DOUBLE`", "`BigDecimal`", "`123.45`", "`xs:decimal`", "`string` + `// decimal`", "`BigDecimal`"],
+            ["`INTEGER`, `INT`, `SMALLINT`, `TINYINT`, `SERIAL`", "`int`", "`123`", "`xs:int`", "`int32`", "`Int`"],
+            ["`BIGINT`, `INT8`", "`long`", "`1234567890123`", "`xs:long`", "`int64`", "`Long`"],
+            ["`BOOLEAN`", "`boolean`", "`true`", "`xs:boolean`", "`bool`", "`Boolean`"],
+            ["`VARCHAR2`, `VARCHAR`, `CHAR`, `CLOB`, `TEXT`, `JSON`", "`String`", "`\"texto\"`", "`xs:string`", "`string`", "`String`"],
+            ["`DATE`", "`Date`", "`\"yyyy-MM-dd\"`", "`xs:date`", "`google.type.Date`", "`Date`"],
+            ["`TIMESTAMP`, `DATETIME`", "`Timestamp`", "`\"yyyy-MM-dd HH:mm:ss\"`", "`xs:dateTime`", "`google.protobuf.Timestamp`", "`Timestamp`"],
+            ["`BLOB`, `BYTEA`, `RAW`", "`byte[]`", "Texto en Base64", "`xs:base64Binary`", "`bytes`", "`ByteArray`"],
+          ] } },
+        ],
+      },
+      {
+        titulo: "Decimales: siempre BigDecimal",
+        bloques: [
+          { p: "Todo número con decimales se maneja como **`BigDecimal`**: guarda el valor exacto, con todos sus dígitos. Un monto como `0.1` o un número de 30 dígitos llega intacto de la base al cliente y de un micro a otro." },
+          { lista: [
+            "**JSON:** el contrato muestra un **valor de ejemplo** de cada campo (`123.45` para un decimal, `1234567890123` para un entero largo). Al leer un contrato JSON, todo número con decimales se interpreta como `BigDecimal`.",
+            "**SOAP:** el XSD declara los decimales como `xs:decimal`, el tipo estándar para valores exactos.",
+            "**gRPC:** Protobuf no tiene un tipo decimal exacto, así que el decimal viaja como **texto** con la marca `// decimal` al final de la línea: `string monto = 4; // decimal`. Con esa marca, quien consume el `.proto` arma el campo como `BigDecimal`. Si escribes el `.proto` a mano, agrega la marca a tus decimales.",
+            "**GraphQL:** el esquema declara `scalar BigDecimal`.",
+          ] },
+          { nota: "En **PostgreSQL**, los parámetros `float8`, `float4` y `smallint` se envían con su tipo exacto: la función se encuentra y responde aunque en Java el valor sea `BigDecimal` o `int`.", tipo: "info" },
+        ],
+      },
+      {
+        titulo: "Valores nulos",
+        bloques: [
+          { p: "Los enteros y booleanos usan tipos **primitivos** de Java (`int`, `long`, `boolean`) por rendimiento. Un primitivo siempre tiene valor: si el campo no viene o la base devuelve `NULL`, llega como `0` o `false`." },
+          { p: "Cuando necesites distinguir un **nulo** de un cero:" },
+          { lista: [
+            "Usa un tipo de texto en el procedimiento (`VARCHAR2`, `VARCHAR`) para ese dato: un `String` puede ir vacío o nulo.",
+            "Usa **decimales** (`NUMBER`, `NUMERIC`): `BigDecimal` acepta nulos.",
+            "Usa **tipos objeto** (Oracle `OBJECT`, tipos compuestos): el objeto completo puede ir nulo.",
+          ] },
+          { nota: "En **GraphQL**, los campos primitivos son **obligatorios** en la entrada (`Int!`, `Boolean!`): envía `0` o `false` cuando no apliquen, por ejemplo `idPersona: 0` al insertar.", tipo: "aviso" },
+        ],
+      },
+    ],
+  },
+  {
     slug: "reglas-variables",
     grupo: "reglas",
     titulo: "Variables de entorno: fijas y dinámicas",
@@ -937,6 +986,7 @@ export const capitulos = [
             ["A dónde envía el resultado", "`[MÉTODO]_SEND_REST`, `[MÉTODO]_SEND_QUEUE`, `[MÉTODO]_SEND_SOAP`, `[MÉTODO]_SEND_GRAPHQL`"],
             ["Envío de archivos", "`SFTP_[MÉTODO]_SENDER_HOST`, `SMB_[MÉTODO]_SENDER_HOST` (y puerto, usuario, contraseña)"],
             ["Nombres de los campos al enviar", "`[MÉTODO]_SEND_NAMING` (`camel`, `pascal` o `snake`)"],
+            ["Reintentos al escuchar colas", "`RABBIT_[MÉTODO]_RETRY`, `JMS_WEBLOGIC_[MÉTODO]_RETRY`, `JMS_WILDFLY_[MÉTODO]_RETRY` (y fijas `ACMQ_RETRY`, `KAFKA_RETRY`). Ver [Errores, reintentos y trazas](/generate-service/guia/reglas-errores/)."],
             ["Caché de la respuesta", "`CACHE_[MÉTODO]_ENABLED`"],
             ["Cabeceras HTTP", "`HEADER_[PARÁMETRO]`"],
           ] } },
@@ -951,7 +1001,17 @@ export const capitulos = [
             ["Nodo raíz de los archivos XML", "`FILE_ROOT_NODE_[MÉTODO]`", "El nombre del DTO de entrada, por ejemplo `GsSpDeletePersonaRequest`"],
             ["Fecha agregada al nombre de los archivos enviados", "`LOCAL_DATE_FORMAT`", "`yyyy-MM-dd-HH.mm.ss`"],
             ["Zona horaria de esa fecha", "`LOCAL_TIME_ZONE`", "`America/Panama`"],
+            ["Mover el archivo procesado a `.success` o `.error`", "`FILE_MOVE` (SFTP: `SFTP_FILE_MOVE`)", "`true`"],
+            ["Fecha al inicio del nombre del archivo movido (`<fecha>-<archivo>`)", "`FILE_FORMAT_MOVE` (SFTP: `SFTP_FILE_FORMAT_MOVE`)", "`yyyyMMdd-HHmmss`"],
+            ["Puerto del servidor SMB que escucha", "`SMB_PORT`", "`445`"],
+            ["Puerto del servidor SMB de destino", "`SMB_[MÉTODO]_SENDER_PORT`", "`445`"],
+            ["Recurso y carpeta base SMB", "`FILE_DIRECTORY_BASE`", "`sharename/input/`"],
           ] } },
+          { lista: [
+            "En SMB, el **primer segmento** de `FILE_DIRECTORY_BASE` es el **recurso compartido** del servidor; lo demás es la carpeta dentro de él. Ejemplo: `facturas/entrada/` = recurso `facturas`, carpeta `entrada`.",
+            "File y SMB usan la misma regla para nombrar los archivos movidos; con `FILE_MOVE=false` el archivo se elimina después de procesarlo.",
+            "Cada archivo procesado deja una línea en el log con el método y el nombre (`File processed method=… file=…`); un archivo con error deja **una sola** línea con el motivo.",
+          ] },
         ],
       },
     ],
@@ -960,7 +1020,7 @@ export const capitulos = [
     slug: "reglas-activar",
     grupo: "reglas",
     titulo: "Qué viene desactivado y cómo activarlo",
-    resumen: "Swagger, consolas de prueba, observabilidad y caché: apagados por seguridad, a un clic de activarse.",
+    resumen: "Health activo para tus sondas; Swagger, consolas de prueba, métricas, caché y herramientas de Quartz apagados por seguridad, a un clic de activarse.",
     secciones: [
       {
         bloques: [
@@ -970,12 +1030,57 @@ export const capitulos = [
             ["Documentación OpenAPI", "`SPRINGDOC_ENABLED`", "`false`"],
             ["Consola de GraphQL", "`GRAPHQL_SPQR_GUI_ENABLED`", "`false`"],
             ["Interfaz de prueba de WebSocket", "`TEST_WEBSOCKET_UI_ENABLED`", "`false`"],
-            ["Endpoints de Actuator", "`ACTUATOR_ENDPOINTS_ENABLED_BY_DEFAULT`", "`false`"],
+            ["Endpoints de Actuator (info, métricas)", "`ACTUATOR_ENDPOINTS_ENABLED_BY_DEFAULT`", "`false`"],
             ["Métricas Prometheus", "`PROMETHEUS_ENDPOINTS_ENABLE`", "`false`"],
+            ["Herramientas de Quartz", "`QUARTZ_TOOLS_ENABLED`", "`false`"],
             ["Caché por método", "`CACHE_[MÉTODO]_ENABLED`", "`false`"],
           ] } },
           { nota: "En el modo **Test**, el cliente local activa Swagger, la consola de GraphQL y la interfaz de WebSocket automáticamente para que pruebes tu API.", tipo: "info" },
           { p: "Para un ambiente de desarrollo, actívalas desde **Environment** en la plataforma; para producción, actívalas solo si las necesitas y protégelas con tu proxy o API Gateway." },
+        ],
+      },
+      {
+        titulo: "Salud de la API (health): activa desde el inicio",
+        bloques: [
+          { p: "Todas las APIs generadas responden su estado de salud, listo para las sondas de Docker, Kubernetes o tu balanceador. Es lo único de Actuator que viene encendido:" },
+          { tabla: { cab: ["Ruta", "Para qué sirve"], filas: [
+            ["`/actuator/health`", "Estado general: `UP` o `DOWN`"],
+            ["`/actuator/health/liveness`", "Sonda de vida: el proceso está corriendo"],
+            ["`/actuator/health/readiness`", "Sonda de disponibilidad: la API está lista para recibir tráfico"],
+          ] } },
+          { tabla: { cab: ["Qué", "Variable", "Por defecto"], filas: [
+            ["Activar o apagar el health", "`ACTUATOR_HEALTH_ENABLED`", "`true`"],
+            ["Detalle de la respuesta (`never`, `when-authorized`, `always`)", "`ACTUATOR_HEALTH_DETAILS`", "`never`: solo el estado"],
+          ] } },
+          { p: "En las APIs **gRPC**, el puerto principal (8080) es de gRPC y el health HTTP responde en **`HEALTH_PORT`** (por defecto `8081`). Además, la API expone el servicio estándar **`grpc.health.v1`** en el mismo puerto gRPC, que usan las sondas gRPC de Kubernetes; se controla con `GRPC_HEALTH_ENABLED` (`true`)." },
+          { codigo: "livenessProbe:\n  httpGet:\n    path: /actuator/health/liveness\n    port: 8080\nreadinessProbe:\n  httpGet:\n    path: /actuator/health/readiness\n    port: 8080" },
+        ],
+      },
+      {
+        titulo: "Servidor web siempre disponible",
+        bloques: [
+          { p: "Todas las APIs levantan su servidor web, incluidas las que solo escuchan colas, archivos o tareas programadas: así tienen health y, si las activas, las herramientas de Quartz. Si prefieres una API sin servidor web, defínelo con una variable:" },
+          { tabla: { cab: ["Variable", "Valores", "Por defecto"], filas: [
+            ["`WEB_APPLICATION_TYPE`", "`servlet` (con servidor web) o `none` (sin servidor web)", "`servlet`"],
+          ] } },
+          { nota: "Con `none`, la API sigue procesando colas, archivos y tareas; sin servidor web tampoco hay health por HTTP, así que las sondas deben ser de otro tipo (por ejemplo, revisar el proceso).", tipo: "info" },
+        ],
+      },
+      {
+        titulo: "Herramientas de Quartz: protegidas con llave",
+        bloques: [
+          { p: "Las APIs con **Quartz** traen un endpoint para consultar y administrar sus tareas sin reiniciar: `/api/tools/quartz/jobs`. Viene apagado; al activarlo, cada llamada exige una llave:" },
+          { tabla: { cab: ["Variable", "Para qué"], filas: [
+            ["`QUARTZ_TOOLS_ENABLED=true`", "Activa el endpoint"],
+            ["`QUARTZ_TOOLS_KEY`", "La llave que se envía en el encabezado **`X-Tools-Key`**. Usa un valor largo y guárdalo como secreto"],
+          ] } },
+          { lista: [
+            "`GET /api/tools/quartz/jobs`: lista las tareas con su estado y su próxima ejecución.",
+            "Operaciones: `STATUS`, `PAUSE`, `RESUME`, `TRIGGER` (ejecutar ya), `RESCHEDULE` (nuevo cron y zona horaria) y `SUSPEND`.",
+            "Un `TRIGGER` sobre una tarea en pausa queda en espera y corre al hacer `RESUME`; la respuesta lo indica.",
+            "Respuestas de error con el formato estándar: llave ausente o incorrecta → **401**; tarea inexistente → **404**; cron, zona horaria u operación inválidos → **400**.",
+          ] },
+          { nota: "Si activas el endpoint y dejas `QUARTZ_TOOLS_KEY` vacía, la API rechaza todas las llamadas con 401 y lo avisa en el log al arrancar.", tipo: "aviso" },
         ],
       },
     ],
@@ -1040,6 +1145,18 @@ export const capitulos = [
         ],
       },
       {
+        titulo: "WebLogic con tipos objeto de Oracle",
+        bloques: [
+          { p: "Si tus procedimientos de Oracle usan **tipos objeto o colecciones** (`OBJECT`, `TABLE OF`, `VARRAY`) y la API corre en **WebLogic**, el datasource de WebLogic debe entregar las conexiones sin envolver los tipos de datos:" },
+          { lista: [
+            "Consola de WebLogic: **Datasource → Connection Pool → Advanced** → desmarca **Wrap Data Types**.",
+            "Con WLST: `JDBCConnectionPoolParams.setWrapTypes(false)`.",
+            "Reinicia el datasource para aplicar el cambio.",
+          ] },
+          { p: "Con la opción por defecto, Oracle responde `ORA-17004 Invalid column type` al enviar un tipo objeto. Tomcat, WildFly y la API embebida no requieren este ajuste." },
+        ],
+      },
+      {
         titulo: "Tareas programadas: dos opciones",
         bloques: [
           { p: "Cada tarea tiene su propio disparador con una **expresión cron**, que cambias con `CRON_[MÉTODO]_EXPRESSION` (por defecto, cada minuto: `0 0/1 * ? * *`). Si el método necesita datos de entrada, se los das en Base64 con `JSON_[MÉTODO]_REQUEST`." },
@@ -1049,6 +1166,12 @@ export const capitulos = [
             ["Variables propias", "`JOB_[MÉTODO]_LOCK_AT_LEAST_FOR` (50 s) y `JOB_[MÉTODO]_LOCK_AT_MOST_FOR` (5 min); `SPRING_DATA_REDIS_*`", "`CRON_DB_*`"],
           ] } },
           { nota: "En el cliente local, la base de Quartz se configura en **Conexiones de datos → Parámetros de conexión para Quartz**.", tipo: "info" },
+          { p: "Las tablas de Quartz (`QRTZ_*`) las crea la propia API según `INITIALIZE_SCHEMA`:" },
+          { tabla: { cab: ["Valor", "Qué hace", "Cuándo usarlo"], filas: [
+            ["`always` (por defecto)", "Borra y vuelve a crear las tablas en **cada arranque**", "Una sola instancia, o para empezar limpio"],
+            ["`never`", "Usa las tablas que ya existen", "**Varias réplicas** o cuando debes conservar las tareas reprogramadas entre reinicios"],
+          ] } },
+          { nota: "Con varias réplicas, crea las tablas una vez (con `always` en un solo arranque o con el script de Quartz) y deja `never` en todas: así una réplica que reinicia no borra el estado de las demás.", tipo: "aviso" },
         ],
       },
     ],
@@ -1092,6 +1215,98 @@ export const capitulos = [
             "Con origen **base de datos**, los nombres salen del procedimiento en camelCase (`AMOUNT_TOTAL` → `amountTotal`).",
           ] },
           { p: "Si necesitas un nombre puntual distinto y tienes el código fuente, agrega `@JsonProperty(\"nombre_externo\")` al campo del DTO. Ese ajuste se pierde si vuelves a generar." },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "reglas-errores",
+    grupo: "reglas",
+    titulo: "Errores, reintentos y trazas",
+    resumen: "Un formato de error estándar en todas las tecnologías, reintentos con tope en las colas y un identificador que sigue cada petición.",
+    secciones: [
+      {
+        titulo: "Un formato de error para todas las APIs",
+        bloques: [
+          { p: "Las APIs generadas responden los errores con el estándar **RFC 9457** (`application/problem+json`), con los mismos campos en todas las tecnologías:" },
+          { codigo: "{\n  \"type\": \"about:blank\",\n  \"title\": \"The database rejected the data\",\n  \"status\": 422,\n  \"detail\": \"El cliente ya existe\",\n  \"instance\": \"/api/gsSpInsertPersona\",\n  \"code\": \"DATA_ERROR\",\n  \"method\": \"gsSpInsertPersona\",\n  \"traceId\": \"5c0ed16b998c47bc81fc3e65007a45b7\",\n  \"timestamp\": \"2026-12-18T02:53:26-05:00\"\n}" },
+          { tabla: { cab: ["Código", "HTTP", "Cuándo ocurre", "¿Se reintenta?"], filas: [
+            ["`VALIDATION_ERROR`", "400", "La petición no cumple el contrato: JSON mal formado, tipo inválido, campo obligatorio ausente", "No"],
+            ["`UNAUTHORIZED`", "401", "Falta la credencial o es incorrecta (por ejemplo, la llave de las herramientas de Quartz)", "No"],
+            ["`LICENSE_INVALID`", "403", "La licencia de la API no es válida o venció", "No"],
+            ["`NOT_FOUND`", "404", "El recurso pedido no existe", "No"],
+            ["`DATA_ERROR`", "422", "La base rechazó los datos: dato obligatorio, duplicado, llave foránea, longitud, o un error lanzado por tu procedimiento", "No"],
+            ["`INTERNAL_ERROR`", "500", "Error inesperado", "Sí"],
+            ["`UPSTREAM_ERROR`", "502", "La API de origen respondió con error", "Sí"],
+            ["`DATABASE_ERROR`", "503", "La base no está disponible, o la tabla o el procedimiento no existen", "Sí"],
+            ["`UPSTREAM_TIMEOUT`", "504", "La API de origen no respondió a tiempo", "Sí"],
+          ] } },
+          { p: "En `detail` llega el **mensaje de tu procedimiento** cuando lo lanzas tú (por ejemplo, `RAISE_APPLICATION_ERROR` en Oracle, `RAISE EXCEPTION` en PostgreSQL o `SIGNAL` en MySQL). Los errores técnicos responden un texto general, sin datos internos." },
+          { tabla: { cab: ["Tecnología", "Dónde llega el error"], filas: [
+            ["REST", "Cuerpo `application/problem+json` con el estado HTTP del código"],
+            ["GraphQL", "`errors[].extensions` con los mismos campos (HTTP 200, como define GraphQL)"],
+            ["SOAP", "Fault `Client` (errores 4xx) o `Server` (5xx), con los campos en `detail` (espacio de nombres `http://generate-service.com/error`)"],
+            ["gRPC", "Status estándar (`INVALID_ARGUMENT`, `FAILED_PRECONDITION`, `NOT_FOUND`, `UNAUTHENTICATED`, `UNAVAILABLE`, `DEADLINE_EXCEEDED`…) y metadatos `x-error-code`, `x-error-status`, `x-error-method`, `x-trace-id`"],
+            ["WebSocket", "Solo a quien envió el mensaje, en `/user/queue/errors`"],
+          ] } },
+        ],
+      },
+      {
+        titulo: "traceId: sigue cada petición de punta a punta",
+        bloques: [
+          { p: "Cada petición lleva un identificador, el **traceId**, que aparece en **cada línea del log** y en la respuesta de error. Si el cliente envía el encabezado **`X-Trace-Id`**, la API usa ese valor; si no, crea uno y lo devuelve en la respuesta." },
+          { lista: [
+            "Cuando un micro llama a otro (REST, GraphQL, SOAP, gRPC) o envía a una cola (RabbitMQ, Kafka, JMS, WebSocket), el traceId **viaja con la llamada**: buscas un solo valor y ves el recorrido completo en los logs de todos los micros.",
+            "En las colas, todos los reintentos de un mensaje conservan el mismo traceId.",
+            "Si el origen es otro micro de Generate Service y **rechaza los datos** (`VALIDATION_ERROR` o `DATA_ERROR`), el que llama responde **422 `DATA_ERROR`** con el motivo del origen y su traceId en `detail`, y ese error no se reintenta. Los demás errores del origen responden 502 o 504.",
+          ] },
+        ],
+      },
+      {
+        titulo: "Colas: reintentos con tope y espera",
+        bloques: [
+          { p: "Al escuchar una cola o un topic, cada mensaje sigue esta regla:" },
+          { lista: [
+            "**Mensaje fuera de contrato** (JSON mal formado, tipo inválido): se registra una línea de error con el motivo y el mensaje se confirma. Repetirlo daría el mismo resultado.",
+            "**Error de datos** (`DATA_ERROR`): igual, se registra y se confirma.",
+            "**Error técnico** (base caída, origen sin respuesta): se reintenta con **tope y espera**. Por defecto, **3 reintentos** cada **60 segundos**.",
+          ] },
+          { tabla: { cab: ["Tecnología", "Reintentos", "Espera (ms)", "Al llegar al tope"], filas: [
+            ["RabbitMQ", "`RABBIT_[MÉTODO]_RETRY`", "`RABBIT_[MÉTODO]_RETRY_DELAY`", "Se registra y se descarta"],
+            ["ActiveMQ", "`ACMQ_RETRY`", "`ACMQ_RETRY_DELAY`", "Pasa a la cola `ActiveMQ.DLQ`"],
+            ["Kafka", "`KAFKA_RETRY`", "`KAFKA_RETRY_DELAY`", "Se registra y se descarta"],
+            ["JMS WebLogic", "`JMS_WEBLOGIC_[MÉTODO]_RETRY`", "La define el servidor (Redelivery Delay)", "Se registra y se confirma"],
+            ["JMS WildFly", "`JMS_WILDFLY_[MÉTODO]_RETRY`", "La define el servidor (`redelivery-delay`)", "Se registra y se confirma"],
+          ] } },
+          { nota: "**RabbitMQ:** para esperar entre intentos, la API crea junto a tu cola un exchange `<cola>.dl` y una cola de espera `<cola>.dl.<espera>`. Si actualizas una API que ya escuchaba esa cola, **borra la cola (vacía) antes de desplegar** la nueva versión: RabbitMQ no permite cambiar los argumentos de una cola existente y la API no consumiría (`PRECONDITION_FAILED`).", tipo: "aviso" },
+          { p: "En **Kafka**, mientras un mensaje espera su reintento, la partición espera con él: los mensajes siguientes de esa partición se procesan después." },
+          { p: "En RabbitMQ también puedes usar los reintentos en memoria de Spring Boot, según tu escenario, con sus variables estándar `SPRING_RABBITMQ_LISTENER_SIMPLE_RETRY_ENABLED`, `SPRING_RABBITMQ_LISTENER_SIMPLE_RETRY_MAX_ATTEMPTS` y `SPRING_RABBITMQ_LISTENER_SIMPLE_RETRY_INITIAL_INTERVAL`." },
+        ],
+      },
+      {
+        titulo: "Envíos: confirmación y reintentos",
+        bloques: [
+          { p: "**Regla de RabbitMQ: las colas y exchanges los crea quien consume.** La API que envía publica en la cola de destino y espera la confirmación del servidor:" },
+          { lista: [
+            "Si la cola no existe, se registra un error claro con el método, la cola y el traceId (`312 NO_ROUTE; the consumer must create it`). Crea la cola desde el consumidor y vuelve a enviar.",
+            "Si RabbitMQ no está disponible, el envío se reintenta: `RETRY_RABBIT_COUNT` reintentos además del primero (3) cada `RETRY_RABBIT_DELAY` ms (60000).",
+            "El mensaje viaja con el encabezado `X-Trace-Id`.",
+          ] },
+          { p: "El generador publica directo en la cola. Si necesitas publicar en un **exchange con routing key**, la biblioteca lo permite desde el código fuente con `convertAndSend(exchange, routingKey, mensaje)`." },
+          { p: "Los demás envíos también se reintentan, por defecto 1 vez a los 3 segundos: en REST con `RETRY_HTTP_COUNT` y `RETRY_REST_DELAY`; en las demás tecnologías con `RETRY_[TECNOLOGÍA]_COUNT` y `RETRY_[TECNOLOGÍA]_DELAY`, donde la tecnología es `SOAP`, `GRAPHQL`, `GRPC`, `KAFKA`, `JMS`, `WEBSOCKET`, `SFTP`, `SMB` o `MAIL`. Un envío que falla en segundo plano deja una línea `Async send failed method=…` con el motivo (por ejemplo, la carpeta SFTP inexistente), el método y el traceId." },
+        ],
+      },
+      {
+        titulo: "Logs: nivel, tamaño y trazas",
+        bloques: [
+          { p: "Cada línea del log tiene fecha, nivel, traceId, clase y mensaje. El tamaño se controla con variables:" },
+          { tabla: { cab: ["Qué", "Variable", "Por defecto"], filas: [
+            ["Nivel general", "`LOG_LEVEL`", "`INFO`"],
+            ["Largo máximo de cada mensaje (caracteres)", "`LOG_MESSAGE_MAX`", "`2000`"],
+            ["Líneas de traza por cada causa de un error (`full` = completa)", "`LOG_STACKTRACE_LINES`", "`20`"],
+            ["Nivel de la biblioteca de llamadas y envíos", "`DEGUG_API`", "`WARN`"],
+          ] } },
+          { p: "Cada error deja **una sola traza** por mensaje o petición. Para usar tu propio archivo de logback, apunta `LOGGING_CONFIG` a su ruta." },
         ],
       },
     ],
@@ -1155,6 +1370,7 @@ export const capitulos = [
             ["**PIPELINE** (en secuencia)", "El resultado de un paso pasa al siguiente. Si un paso falla, se detiene la cadena.", "Insertar un cliente y, a continuación, devolver la lista actualizada."],
             ["**AGGREGATED** (en paralelo)", "Varios pasos se ejecutan a la vez con la misma entrada, y sus resultados se reúnen en **una sola respuesta**.", "Consultar un cliente en Oracle y su historial en SQL Server, y devolver ambos juntos."],
           ] } },
+          { p: "En **AGGREGATED**, cada petición reúne solo las respuestas de sus propios pasos, aunque lleguen muchas peticiones a la vez. Si un paso no responde, el grupo incompleto se descarta pasado el tiempo de `AGGREGATOR_TIMEOUT` (en milisegundos; por defecto 120000)." },
           { flujo: ["Método público recibe la petición", "Service Activator 1", "Service Activator 2", "Respuesta al cliente"] },
           { p: "**Reglas para armar la cadena:**" },
           { lista: [
