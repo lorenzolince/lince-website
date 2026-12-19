@@ -1452,9 +1452,17 @@ export const capitulos = [
           { p: "**Las reglas según cómo recibes la API:**" },
           { tabla: { cab: ["Entrega", "Reglas"], filas: [
             ["**Binario**, **Prueba local** y **CI/CD** (con o sin prueba)", "Quedan **fijas** en el microservicio: si alguien cambia una regla dentro del jar, la API responde **403 `LICENSE_INVALID`**. Para cambiarlas, edítalas en Multi Tech y vuelve a generar."],
-            ["**Código fuente** y **CI/CD + código**", "Van en `src/main/resources/transform/` y **puedes editarlas** en tu código cuando quieras."],
+            ["**Código fuente** y **CI/CD + código**", "Van en `src/main/resources/transform/` y **puedes editarlas** en tu código cuando quieras. También puedes **agregar reglas nuevas** (ver abajo)."],
             ["**Solo esquemas**", "No las incluye. Si hay métodos con lógica, la plataforma te avisa antes de generar."],
           ] } },
+          { p: "**Agregar reglas en el código fuente:** si el proyecto se generó con al menos una regla, **todos los métodos** quedan preparados para usarlas. Para agregar una regla a cualquier método basta con crear su archivo en `src/main/resources/transform/` y volver a compilar (`mvn clean install`), sin tocar el código Java:" },
+          { tabla: { cab: ["Para", "Crea el archivo"], filas: [
+            ["Transformar el request", "`<metodo>.request.jsonata`"],
+            ["Transformar la respuesta", "`<metodo>.jsonata`"],
+            ["Condición de envío (solo métodos con envío)", "`<metodo>.send.jsonata`"],
+          ] } },
+          { p: "`<metodo>` es el nombre del método tal como aparece en Multi Tech (por ejemplo `gsSpGetPersonas.jsonata`). Para confirmar qué reglas cargó el microservicio, arráncalo con `DEGUG_API=INFO`: el log muestra `Transform rules loaded request=[…] response=[…] send=[…]`." },
+          { nota: "Si generas el código fuente **sin ninguna regla**, los métodos no quedan preparados: agrega al menos una regla en Multi Tech antes de generar; puede ser una que no cambie nada, por ejemplo `$` en **Transformar request** (devuelve el request tal cual).", tipo: "info" },
           { nota: "La lógica está disponible solo en Multi Tech y **no consume créditos adicionales**.", tipo: "info" },
         ],
       },
