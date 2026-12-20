@@ -524,10 +524,10 @@ export const capitulos = [
           { p: "Menú lateral → **Configuraciones** → **CI/CD**:" },
           { tabla: { cab: ["Campo", "Descripción"], filas: [
             ["Nombre", "Un nombre para la integración."],
-            ["URL y método", "El endpoint que dispara tu pipeline (por ejemplo, el *trigger* de GitLab)."],
-            ["Token", "Nombre y valor del token de tu proveedor de CI/CD."],
-            ["Tipo de servicio", "Servidor destino: embebido, Tomcat, WildFly o WebLogic."],
-            ["Parámetros", "Variables adicionales que tu pipeline espera."],
+            ["Servidor de aplicaciones", "Embebido, Tomcat, WildFly o WebLogic. La integración solo se ofrece para proyectos con ese servidor."],
+            ["URL y método", "El endpoint que dispara tu pipeline (por ejemplo, el *trigger* de GitLab o `buildWithParameters` de Jenkins)."],
+            ["Autenticación", "Sin autenticación, usuario y contraseña (Basic) o token, según tu proveedor."],
+            ["Parámetros", "El **primero** identifica el proyecto: Generate Service le pone el valor al disparar el pipeline. Los demás se envían tal cual (por ejemplo, el token del job)."],
             ["Webhook (opcional)", "Si tu CI/CD es interno, el cliente local hace de puente."],
           ] } },
           { img: "/images/guia/config-ci-cd.webp", alt: "Configuración de una integración de CI/CD: pipeline, autenticación, parámetros y webhook" },
@@ -551,6 +551,17 @@ export const capitulos = [
       {
         titulo: "2. Prepara tu proveedor",
         bloques: [
+          { p: "Tu pipeline recibe el parámetro del proyecto y ejecuta la imagen pública `lorenzolince/generate-devops`, que descarga el proyecto generado y lo compila. Desde ahí, tu pipeline construye la imagen o publica el WAR y despliega." },
+          { codigo: "docker run --rm -v \"$WORKSPACE\":/app/data -e \"PROJECT=$project\" lorenzolince/generate-devops:latest" },
+          { p: "En el repositorio público [generate-service-pipelines](https://github.com/lorenzolince/generate-service-pipelines) tienes pipelines de ejemplo listos para adaptar, organizados por proveedor:" },
+          { tabla: { cab: ["Jenkins", "Despliega en", "Servidor en la integración"], filas: [
+            ["`docker.jenkinsfile`", "Contenedor Docker", "Embebido"],
+            ["`kubernetes.jenkinsfile`", "Kubernetes con Helm (chart mínimo incluido)", "Embebido"],
+            ["`tomcat.jenkinsfile`", "Apache Tomcat", "Tomcat"],
+            ["`wildfly.jenkinsfile`", "WildFly", "WildFly"],
+            ["`weblogic.jenkinsfile`", "Oracle WebLogic", "WebLogic"],
+          ] } },
+          { nota: "En Jenkins, registra la URL `…/job/<job>/buildWithParameters` con método **GET** y agrega el parámetro `token` con el token del job (*Trigger builds remotely*). GitLab, Azure DevOps, Bitbucket y GitHub Actions llegarán al mismo repositorio.", tipo: "info" },
           { p: "En GitLab, por ejemplo, creas un *pipeline trigger* y usas una plantilla de pipeline que descarga el proyecto, lo compila y publica la imagen." },
           { img: "/images/ci-cd/gitlap-triger.png", alt: "Trigger de pipeline en GitLab" },
           { img: "/images/ci-cd/RepoApiPipeline.png", alt: "Repositorio con la plantilla de pipeline" },
